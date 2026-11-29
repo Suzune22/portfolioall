@@ -28,6 +28,12 @@ create trigger portfolios_touch before update on public.portfolios
 -- ---------- Règles d'accès (RLS) ----------
 alter table public.portfolios enable row level security;
 
+-- Droits de base sur la table : les nouveaux projets Supabase ne les donnent plus automatiquement.
+-- Les règles RLS ci-dessous limitent ensuite chaque ligne (lecture : publiés ou le sien ; écriture : le sien).
+grant usage on schema public to anon, authenticated;
+grant select on public.portfolios to anon, authenticated;
+grant insert, update, delete on public.portfolios to authenticated;
+
 drop policy if exists "lecture publique ou propriétaire" on public.portfolios;
 create policy "lecture publique ou propriétaire" on public.portfolios
   for select using (published or auth.uid() = user_id);
