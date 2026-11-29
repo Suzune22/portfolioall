@@ -218,7 +218,16 @@
       .catch(function (err) { status(err.message, 'err'); if (explicit) setMsg($('pubMsg'), err.message, 'err'); return false; })
       .then(function (ok) { saving = false; return ok; });
   }
-  function preview() { $('preview').srcdoc = R.html(rec.data, rec.style); }
+  // L'aperçu est isolé (sandbox) : il signale sa position de défilement, et on la lui rend après chaque rechargement.
+  var previewY = 0;
+  addEventListener('message', function (e) {
+    if (e.source === $('preview').contentWindow && e.data && typeof e.data.folioScroll === 'number') previewY = e.data.folioScroll;
+  });
+  function preview() {
+    var keep = '<script>(function(){var y=' + Math.round(previewY) + ';if(y)addEventListener("load",function(){scrollTo(0,y)});' +
+      'var t;addEventListener("scroll",function(){clearTimeout(t);t=setTimeout(function(){parent.postMessage({folioScroll:scrollY},"*")},120)})})()<\/script>';
+    $('preview').srcdoc = R.html(rec.data, rec.style).replace('</body>', keep + '</body>');
+  }
   addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   $('pvDesk').onclick = function () { $('frameWrap').classList.remove('mobile'); $('pvDesk').setAttribute('aria-pressed', true); $('pvMob').setAttribute('aria-pressed', false); };
