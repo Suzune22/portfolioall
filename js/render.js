@@ -191,7 +191,7 @@
       section('Langues', langs ? '<div class="langs">' + langs + '</div>' : '') +
       section('Engagement', eng ? '<div class="grid">' + eng + '</div>' : '') +
       section('Contact', contact) +
-      '</main><footer>© ' + esc(name) + ' · Portfolio créé avec <a href="' + esc(root.FOLIO_HOME || 'https://suzune22.github.io/folio-ci/') + '" target="_blank" rel="noopener">Folio.ci</a></footer>';
+      '</main><footer>© ' + esc(name) + ' · Portfolio créé avec <a href="' + esc(root.FOLIO_HOME || 'https://suzune22.github.io/portfolioall/') + '" target="_blank" rel="noopener">Folio.ci</a></footer>';
   }
 
   function html(data, styleId) {
