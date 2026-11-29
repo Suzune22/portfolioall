@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Folio.ci</title>
+<!-- Page publique d'un portfolio. GitHub Pages sert ce fichier pour toute adresse inconnue
+     (ex. /folio-ci/aya-kone) ; p.html?u=aya-kone fait la même chose. -->
+<style>
+  :root{ color-scheme:dark; }
+  body{ margin:0; min-height:100vh; display:grid; place-items:center; background:#0b1748; color:#f4f6ff; font:17px/1.6 system-ui, sans-serif; padding-inline:20px; text-align:center; }
+  .box{ max-width:520px; }
+  h1{ font-size:1.8rem; margin:0 0 10px; }
+  p{ color:#c3cbef; margin:0 0 22px; }
+  a.btn{ display:inline-block; padding:11px 18px; border-radius:10px; background:#5b8cff; color:#fff; font-weight:700; text-decoration:none; }
+  .spin{ width:34px; height:34px; border-radius:50%; border:3px solid rgba(255,255,255,.2); border-top-color:#5b8cff; animation:r 1s linear infinite; margin:0 auto; }
+  @keyframes r{ to{ transform:rotate(360deg); } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div class="box" id="box"><div class="spin" aria-label="Chargement"></div></div>
+<script>
+  // Charge les scripts du site depuis la racine, quelle que soit la profondeur de l'adresse.
+  (function () {
+    // Sur GitHub Pages le site vit sous /folio-ci/ ; avec un nom de domaine, à la racine.
+    var base = location.pathname.indexOf('/folio-ci/') === 0 ? '/folio-ci/' : '/';
+    window.FOLIO_PAGE_BASE = base;
+    ['js/config.js', 'js/render.js', 'js/store.js'].forEach(function (src) {
+      document.write('<script src="' + base + src + '"><\/script>');
+    });
+  })();
+</script>
+<script>
+  (function () {
+    var base = window.FOLIO_PAGE_BASE;
+    var params = new URLSearchParams(location.search);
+    var slug = (params.get('u') || location.pathname.slice(base.length).split('/')[0] || '').toLowerCase();
+    var box = document.getElementById('box');
+    function notFound(title, text) {
+      document.title = title + ' · Folio.ci';
+      box.innerHTML = '<h1></h1><p></p><a class="btn" href="' + FolioRender.esc(base) + '">Créer mon portfolio sur Folio.ci</a>';
+      box.querySelector('h1').textContent = title; box.querySelector('p').textContent = text;
+    }
+    if (!slug || FolioStore.slugProblem(slug)) { notFound('Page introuvable', 'Cette adresse ne correspond à aucun portfolio.'); return; }
+    // Attendre la fin de la lecture de cette page : sinon document.open() est ignoré
+    // et le portfolio s'ajouterait sous l'indicateur de chargement.
+    var ready = new Promise(function (res) { document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', function () { setTimeout(res, 0); }) : setTimeout(res, 0); });
+    Promise.all([FolioStore.loadPublic(slug), ready]).then(function (v) {
+      var rec = v[0];
+      if (!rec) { notFound('Portfolio introuvable', 'Personne n’a encore publié de portfolio à l’adresse « ' + slug + ' ».'); return; }
+      var page = FolioRender.html(rec.data, rec.style);
+      document.open(); document.write(page); document.close();
+    }).catch(function () {
+      notFound('Chargement impossible', 'Le portfolio n’a pas pu être chargé. Vérifiez votre connexion et rechargez la page.');
+    });
+  })();
+</script>
+</body>
+</html>

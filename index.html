@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Folio.ci</title>
+<meta name="description" content="Créez votre portfolio en ligne en quelques minutes : 5 styles au choix, une adresse à votre nom, gratuit." />
+<meta property="og:title" content="Folio.ci — votre portfolio en ligne" />
+<meta property="og:description" content="5 styles au choix, une adresse à votre nom, aperçu en direct. Gratuit." />
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" />
+<link rel="stylesheet" href="css/app.css" />
+<style>
+  .land{ max-width:1180px; margin:0 auto; padding-inline:20px; }
+  .l-hero{ display:grid; grid-template-columns:1.05fr .95fr; gap:40px; align-items:center; padding-block:60px 40px; }
+  @media (max-width:900px){ .l-hero{ grid-template-columns:1fr; padding-top:36px; } }
+  .l-hero h1{ font-size:clamp(2.5rem,6.4vw,4.6rem); font-weight:800; letter-spacing:-.035em; line-height:1; }
+  .l-hero h1 em{ font-style:normal; color:var(--orange); }
+  .l-hero p{ font-size:1.15rem; color:var(--muted); max-width:46ch; margin:20px 0 26px; }
+  .l-hero .cta{ display:flex; gap:12px; flex-wrap:wrap; }
+  .l-hero .cta .btn{ padding:14px 22px; font-size:16px; }
+  .trust{ margin-top:18px; font-size:14px; color:var(--muted); }
+  .stack{ position:relative; height:470px; }
+  .stack .shot{ position:absolute; width:62%; aspect-ratio:3/4; border-radius:16px; overflow:hidden; border:1px solid var(--line); box-shadow:0 40px 70px -40px rgba(0,0,0,.55); background:var(--surface); }
+  .stack .shot:nth-child(1){ left:0; top:40px; transform:rotate(-5deg); }
+  .stack .shot:nth-child(2){ left:19%; top:0; z-index:2; }
+  .stack .shot:nth-child(3){ right:0; top:56px; transform:rotate(5deg); }
+  @media (max-width:560px){ .stack{ height:360px; } }
+  .mini{ position:relative; overflow:hidden; background:var(--surface-2); }
+  .mini iframe{ position:absolute; left:0; top:0; width:1200px; height:1600px; border:0; transform-origin:0 0; pointer-events:none; }
+  .l-section{ padding-block:50px; }
+  .l-section h2{ font-size:clamp(1.8rem,4vw,2.6rem); letter-spacing:-.02em; }
+  .l-section .sub{ color:var(--muted); margin:10px 0 28px; max-width:60ch; }
+  .gallery{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; }
+  @media (max-width:1000px){ .gallery{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media (max-width:620px){ .gallery{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .g-item{ text-decoration:none; border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--surface); transition:transform .2s, border-color .2s; display:flex; flex-direction:column; }
+  .g-item:hover{ transform:translateY(-4px); border-color:var(--orange); }
+  .g-item .mini{ aspect-ratio:3/4; }
+  .g-item b{ display:block; padding:12px 14px 2px; font-size:15px; }
+  .g-item small{ display:block; padding:0 14px 14px; color:var(--muted); font-size:13px; line-height:1.4; }
+  .steps{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  @media (max-width:760px){ .steps{ grid-template-columns:1fr; } }
+  .stepc{ background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:22px; }
+  .stepc .k{ font:800 2.4rem var(--display); color:var(--orange); line-height:1; }
+  .stepc h3{ font-size:1.25rem; margin:10px 0 6px; }
+  .stepc p{ color:var(--muted); margin:0; }
+  .final{ text-align:center; padding:56px 20px; border-radius:24px; margin-block:30px 60px; background:var(--ink); color:var(--paper); }
+  .final h2{ color:var(--paper); }
+  .final p{ color:color-mix(in srgb, var(--paper) 75%, transparent); margin:12px auto 24px; max-width:50ch; }
+  .l-foot{ text-align:center; color:var(--muted); font-size:14px; padding-bottom:40px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="./"><span class="dot"></span>Folio<span>.ci</span></a>
+  <div class="top-actions"><a class="btn primary small" href="app.html">Créer mon portfolio</a></div>
+</header>
+
+<main class="land">
+  <section class="l-hero">
+    <div>
+      <h1>Votre parcours mérite<br /><em>une vraie vitrine.</em></h1>
+      <p>Créez votre portfolio en ligne en quelques minutes : remplissez vos infos, choisissez un style, publiez. Vous obtenez une adresse à votre nom à mettre sur votre CV, LinkedIn ou une carte QR.</p>
+      <div class="cta">
+        <a class="btn primary" href="app.html">Créer mon portfolio gratuitement</a>
+        <a class="btn" href="#styles">Voir les 5 styles</a>
+      </div>
+      <p class="trust">Sans installation · Aperçu en direct · Modifiable à tout moment</p>
+    </div>
+    <div class="stack" aria-hidden="true">
+      <div class="shot mini" data-style="editorial"></div>
+      <div class="shot mini" data-style="nuit"></div>
+      <div class="shot mini" data-style="nature"></div>
+    </div>
+  </section>
+
+  <section class="l-section" id="styles">
+    <h2>5 styles, un seul contenu</h2>
+    <p class="sub">Changez de style en un clic : vos informations restent les mêmes. Exemple ci-dessous avec un profil fictif.</p>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <section class="l-section">
+    <h2>Comment ça marche</h2>
+    <p class="sub">Trois étapes, sans rien coder.</p>
+    <div class="steps">
+      <div class="stepc"><div class="k">1</div><h3>Remplissez</h3><p>Photo, formation, stages, projets, certificats, compétences. Les sections vides n'apparaissent pas.</p></div>
+      <div class="stepc"><div class="k">2</div><h3>Choisissez un style</h3><p>Nuit étoilée, Minimal, Éditorial, Néon ou Nature. L'aperçu se met à jour pendant que vous tapez.</p></div>
+      <div class="stepc"><div class="k">3</div><h3>Publiez</h3><p>Choisissez votre adresse, par exemple <b>…/aya-kone</b>, et partagez-la partout.</p></div>
+    </div>
+  </section>
+
+  <section class="final">
+    <h2>Prêt à vous montrer ?</h2>
+    <p>Un portfolio clair aide les recruteurs, les écoles et les partenaires à vous découvrir en une minute.</p>
+    <a class="btn primary" href="app.html">Commencer maintenant</a>
+  </section>
+</main>
+<footer class="l-foot">Folio.ci · fait à Abidjan</footer>
+
+<script src="js/config.js"></script>
+<script src="js/render.js"></script>
+<script src="js/sample.js"></script>
+<script>
+  (function () {
+    var R = window.FolioRender, sample = window.FOLIO_SAMPLE;
+    document.getElementById('gallery').innerHTML = R.STYLE_IDS.map(function (id) {
+      var st = R.STYLES[id];
+      return '<a class="g-item" href="app.html?style=' + id + '"><div class="mini" data-style="' + id + '"></div><b>' + R.esc(st.name) + '</b><small>' + R.esc(st.desc) + '</small></a>';
+    }).join('');
+    // Miniatures : vraie page rendue dans une iframe à 1200 px de large, réduite à la taille du cadre.
+    var minis = document.querySelectorAll('.mini');
+    minis.forEach(function (box) {
+      var f = document.createElement('iframe');
+      f.setAttribute('sandbox', ''); f.setAttribute('loading', 'lazy'); f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true');
+      f.srcdoc = R.html(sample, box.getAttribute('data-style')).replace('<canvas id="sky"', '<canvas hidden id="sky"');
+      box.appendChild(f);
+    });
+    function fit() { minis.forEach(function (box) { var f = box.firstChild; if (f) f.style.transform = 'scale(' + (box.clientWidth / 1200) + ')'; }); }
+    fit(); addEventListener('resize', fit);
+  })();
+</script>
+</body>
+</html>

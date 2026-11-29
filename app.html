@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Mon portfolio · Folio.ci</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" />
+<link rel="stylesheet" href="css/app.css" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/render.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/store.js"></script>
+</head>
+<body class="app">
+
+<header class="topbar">
+  <a class="logo" href="./"><span class="dot"></span>Folio<span>.ci</span></a>
+  <div class="top-actions">
+    <span class="badge" id="who"></span>
+    <a class="btn ghost small" id="viewBtn" href="#" target="_blank" rel="noopener" hidden>Voir ma page ↗</a>
+    <button class="btn ghost small" id="logoutBtn" type="button" hidden>Se déconnecter</button>
+  </div>
+</header>
+
+<div class="demo-banner" id="demoBanner" hidden>
+  <strong>Mode démo.</strong> Votre portfolio est enregistré dans ce navigateur seulement. Pour le publier en ligne, l'administrateur doit configurer Supabase (voir le README).
+</div>
+
+<!-- ================= CONNEXION ================= -->
+<main class="auth" id="authView" hidden>
+  <div class="auth-card">
+    <h1>Votre portfolio en ligne</h1>
+    <p class="muted">Connectez-vous ou créez un compte gratuit pour commencer.</p>
+    <div class="seg" role="tablist">
+      <button type="button" role="tab" id="tabLogin" aria-selected="true">Se connecter</button>
+      <button type="button" role="tab" id="tabSignup" aria-selected="false">Créer un compte</button>
+    </div>
+    <form id="authForm" novalidate>
+      <label class="field"><span>E-mail</span><input id="authEmail" type="email" autocomplete="email" required /></label>
+      <label class="field"><span>Mot de passe</span><input id="authPw" type="password" autocomplete="current-password" minlength="8" required /></label>
+      <button class="btn primary wide" type="submit" id="authSubmit">Se connecter</button>
+      <button class="link" type="button" id="forgotBtn">Mot de passe oublié ?</button>
+      <p class="msg" id="authMsg" role="status"></p>
+    </form>
+  </div>
+</main>
+
+<!-- ================= ÉDITEUR ================= -->
+<main class="editor" id="editorView" hidden>
+  <div class="form-col">
+
+    <section class="step" id="stepStyle">
+      <h2><span class="n">1</span>Choisissez un style</h2>
+      <div class="styles" id="styleList" role="radiogroup" aria-label="Style du portfolio"></div>
+    </section>
+
+    <section class="step">
+      <h2><span class="n">2</span>Votre profil</h2>
+      <div class="photo-row">
+        <div class="photo-prev" id="photoPrev"></div>
+        <div>
+          <label class="btn ghost small file">Choisir une photo<input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp" /></label>
+          <button class="link" type="button" id="photoRemove" hidden>Retirer la photo</button>
+          <p class="hint">Photo carrée de préférence. Elle est réduite automatiquement.</p>
+        </div>
+      </div>
+      <div class="two">
+        <label class="field"><span>Nom complet</span><input id="f-name" data-k="name" maxlength="80" placeholder="Ex. Aya Koné" /></label>
+        <label class="field"><span>Titre</span><input id="f-title" data-k="title" maxlength="100" placeholder="Ex. Ingénieure en environnement" /></label>
+      </div>
+      <div class="two">
+        <label class="field"><span>Ville</span><input id="f-location" data-k="location" maxlength="80" placeholder="Ex. Cocody, Abidjan" /></label>
+        <label class="field"><span>Petite mention au-dessus du nom</span><input id="f-kicker" data-k="kicker" maxlength="40" placeholder="Ex. Portfolio · 2026" /></label>
+      </div>
+      <label class="field"><span>À propos de vous</span><textarea id="f-about" data-k="about" rows="4" maxlength="800" placeholder="2 ou 3 phrases : ce que vous faites et ce que vous cherchez."></textarea></label>
+    </section>
+
+    <section class="step">
+      <h2><span class="n">3</span>Contact</h2>
+      <div class="two">
+        <label class="field"><span>E-mail public</span><input id="f-email" data-k="email" type="email" maxlength="120" /></label>
+        <label class="field"><span>Téléphone</span><input id="f-phone" data-k="phone" type="tel" maxlength="30" /></label>
+      </div>
+      <div class="list" data-list="links"></div>
+    </section>
+
+    <section class="step">
+      <h2><span class="n">4</span>Parcours et réalisations</h2>
+      <p class="hint">Chaque section vide est masquée sur votre page.</p>
+      <div class="list" data-list="experience"></div>
+      <div class="list" data-list="education"></div>
+      <div class="list" data-list="projects"></div>
+      <div class="list" data-list="certificates"></div>
+      <label class="field"><span>Compétences <small>(séparées par des virgules)</small></span><input id="f-skills" maxlength="400" placeholder="Ex. QGIS, Python, ISO 14001" /></label>
+      <div class="list" data-list="languages"></div>
+      <div class="list" data-list="engagement"></div>
+    </section>
+
+    <section class="step publish" id="stepPublish">
+      <h2><span class="n">5</span>Publiez</h2>
+      <label class="field"><span>Adresse de votre page</span>
+        <div class="slug"><span class="pre" id="slugPrefix"></span><input id="f-slug" maxlength="30" autocomplete="off" spellcheck="false" /></div>
+      </label>
+      <p class="msg" id="slugMsg" role="status"></p>
+      <label class="switch"><input type="checkbox" id="f-published" /><span>Page visible par tout le monde</span></label>
+      <div class="pub-actions">
+        <button class="btn primary" type="button" id="publishBtn">Publier ma page</button>
+        <button class="btn ghost" type="button" id="sampleBtn">Remplir avec l'exemple</button>
+      </div>
+      <p class="msg" id="pubMsg" role="status"></p>
+    </section>
+    <p class="save-state" id="saveState" aria-live="polite"></p>
+  </div>
+
+  <aside class="preview-col" aria-label="Aperçu">
+    <div class="preview-bar">
+      <span>Aperçu</span>
+      <div class="seg small" role="group" aria-label="Taille de l'aperçu">
+        <button type="button" id="pvDesk" aria-pressed="true">Ordinateur</button>
+        <button type="button" id="pvMob" aria-pressed="false">Téléphone</button>
+      </div>
+    </div>
+    <div class="frame-wrap" id="frameWrap"><iframe id="preview" title="Aperçu du portfolio" sandbox="allow-scripts"></iframe></div>
+  </aside>
+</main>
+
+<script src="js/app.js"></script>
+</body>
+</html>
