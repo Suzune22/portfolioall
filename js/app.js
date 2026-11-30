@@ -270,7 +270,35 @@
 
   /* ---------------- enregistrement et aperçu ---------------- */
   function status(t, kind) { var el = $('saveState'); el.textContent = t || ''; el.className = 'save-state' + (kind ? ' ' + kind : ''); }
+  /* Historique pour Annuler / Rétablir : un instantané par groupe de modifications rapprochées. */
+  var past = [], future = [], histTimer = null, lastSnap = null;
+  function snap() { return JSON.stringify({ style: rec.style, data: rec.data }); }
+  function recordHistory() {
+    clearTimeout(histTimer);
+    histTimer = setTimeout(function () {
+      var now = snap(); if (now === lastSnap) return;
+      if (lastSnap) { past.push(lastSnap); if (past.length > 80) past.shift(); }
+      lastSnap = now; future = []; syncUndo();
+    }, 400);
+  }
+  function restore(json) {
+    var v = JSON.parse(json); rec.style = v.style; rec.data = v.data; lastSnap = json;
+    fillForm(); dirty = true; status('Modifications non enregistrées…'); preview();
+    clearTimeout(saveTimer); saveTimer = setTimeout(function () { save(false); }, 1500);
+    if (window.FolioDesign) window.FolioDesign.refresh(); syncUndo();
+  }
+  function undo() { clearTimeout(histTimer); var now = snap(); if (now !== lastSnap && lastSnap) { past.push(lastSnap); lastSnap = now; } if (!past.length) return; future.push(lastSnap); restore(past.pop()); }
+  function redo() { if (!future.length) return; past.push(lastSnap); restore(future.pop()); }
+  function syncUndo() { $('undoBtn').disabled = !past.length; $('redoBtn').disabled = !future.length; }
+  $('undoBtn').onclick = undo; $('redoBtn').onclick = redo;
+  addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z' || $('editorView').hidden) return;
+    if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'range' && document.activeElement.type !== 'color') return;
+    e.preventDefault(); e.shiftKey ? redo() : undo();
+  });
+
   function changed() {
+    recordHistory();
     dirty = true; status('Modifications non enregistrées…');
     clearTimeout(previewTimer); previewTimer = setTimeout(preview, 250);
     clearTimeout(saveTimer); saveTimer = setTimeout(function () { save(false); }, 1500);
@@ -293,8 +321,14 @@
   function preview() {
     var keep = '<script>(function(){var y=' + Math.round(previewY) + ';if(y)addEventListener("load",function(){scrollTo(0,y)});' +
       'var t;addEventListener("scroll",function(){clearTimeout(t);t=setTimeout(function(){parent.postMessage({folioScroll:scrollY},"*")},120)})})()<\/script>';
-    $('preview').srcdoc = R.html(rec.data, rec.style).replace('</body>', keep + '</body>');
+    var extra = window.FolioDesign ? window.FolioDesign.previewScript() : '';
+    $('preview').srcdoc = R.html(rec.data, rec.style).replace('</body>', keep + extra + '</body>');
   }
+  // Accès pour le mode Design (js/design-editor.js).
+  window.FolioEditor = {
+    rec: function () { return rec; }, changed: changed, preview: preview, frame: function () { return $('preview'); },
+    resetScroll: function () { previewY = 0; }
+  };
   addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   $('pvDesk').onclick = function () { $('frameWrap').classList.remove('mobile'); $('pvDesk').setAttribute('aria-pressed', true); $('pvMob').setAttribute('aria-pressed', false); };
@@ -317,7 +351,8 @@
           rec = { slug: S.slugProblem(base) ? '' : base, style: 'nuit', data: blank(), published: false };
         }
         if (wanted && R.STYLES[wanted] && !r) rec.style = wanted;
-        fillForm(); preview();
+        fillForm(); preview(); lastSnap = snap(); syncUndo();
+        if (window.FolioDesign) window.FolioDesign.refresh();
         if (!r) status('Commencez par votre nom et votre photo : l’aperçu se met à jour à droite.');
       });
     }).catch(function (err) { showAuth(); setMsg($('authMsg'), err.message, 'err'); });

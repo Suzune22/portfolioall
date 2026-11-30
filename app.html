@@ -18,6 +18,12 @@
 <header class="topbar">
   <a class="logo" href="./"><span class="dot"></span>Folio<span>.ci</span></a>
   <div class="top-actions">
+    <div class="seg modes" role="tablist" aria-label="Mode de l'éditeur" id="modeTabs" hidden>
+      <button type="button" role="tab" id="modeContent" aria-selected="true">Contenu</button>
+      <button type="button" role="tab" id="modeDesign" aria-selected="false">✦ Design</button>
+    </div>
+    <button class="btn ghost small icon" type="button" id="undoBtn" title="Annuler (Ctrl+Z)" aria-label="Annuler" disabled>↶</button>
+    <button class="btn ghost small icon" type="button" id="redoBtn" title="Rétablir (Ctrl+Maj+Z)" aria-label="Rétablir" disabled>↷</button>
     <span class="badge" id="who"></span>
     <a class="btn ghost small" id="viewBtn" href="#" target="_blank" rel="noopener" hidden>Voir ma page ↗</a>
     <button class="btn ghost small" id="logoutBtn" type="button" hidden>Se déconnecter</button>
@@ -50,6 +56,8 @@
 <!-- ================= ÉDITEUR ================= -->
 <main class="editor" id="editorView" hidden>
   <div class="form-col">
+    <div class="design-panel" id="designPanel" hidden></div>
+    <div class="content-panel" id="contentPanel">
 
     <section class="step" id="stepStyle">
       <h2><span class="n">1</span>Choisissez un style</h2>
@@ -112,6 +120,7 @@
       </div>
       <p class="msg" id="pubMsg" role="status"></p>
     </section>
+    </div>
     <p class="save-state" id="saveState" aria-live="polite"></p>
   </div>
 
@@ -124,9 +133,11 @@
       </div>
     </div>
     <div class="frame-wrap" id="frameWrap"><iframe id="preview" title="Aperçu du portfolio" sandbox="allow-scripts"></iframe></div>
+    <div class="timeline" id="timeline" hidden></div>
   </aside>
 </main>
 
 <script src="js/app.js"></script>
+<script src="js/design-editor.js"></script>
 </body>
 </html>

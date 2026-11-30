@@ -351,6 +351,157 @@
     return { css: css, top: top, tilt: c.hover === 'incline', fonts: CUSTOM_FONT_URL, wave: c.titleFx === 'vague', options: c };
   }
 
+
+  /* ====================== mode Design : réglages par élément, sections, décorations ======================
+   * data.design = { timeline, el: { clé: { police, taille, couleur, …, anim } }, sections: [...], deco: [...] }
+   * Comme pour « Mon style », tout est assaini : listes fermées, couleurs #rrggbb, nombres bornés,
+   * textes échappés à l'affichage. Aucun CSS ni HTML saisi par l'utilisateur. */
+  // [clé, libellé, sélecteur CSS, groupe, a du texte]
+  var DESIGN_TARGETS = [
+    ['kicker', 'Petite mention', '.hero .kicker', 'hero', true],
+    ['name', 'Nom', '.hero .name', 'hero', true],
+    ['title', 'Titre', '.hero .headline', 'hero', true],
+    ['loc', 'Ville', '.hero .loc', 'hero', true],
+    ['about', 'À propos', '.hero .about', 'hero', true],
+    ['cta', 'Boutons', '.hero .cta', 'hero', true],
+    ['photo', 'Photo', '.hero .photo-wrap', 'hero', false],
+    ['sectionTitle', 'Titres de section', '.section-title', 'reveal', true],
+    ['card', 'Cartes', '.card', 'reveal', true],
+    ['chip', 'Compétences', '.chips', 'reveal', true]
+  ];
+  var ANIM_IN = [['aucune', 'Aucune'], ['fondu', 'Fondu'], ['monte', 'Monte'], ['descend', 'Descend'], ['gauche', 'Arrive de gauche'], ['droite', 'Arrive de droite'], ['zoom', 'Zoom'], ['rebond', 'Rebond'], ['rotation', 'Rotation'], ['flou', 'Flou'], ['lettres', 'Lettre par lettre (nom)']];
+  var ANIM_LOOP = [['aucune', 'Aucun'], ['flotte', 'Flotte'], ['pulse', 'Pulse'], ['balance', 'Balance'], ['tourne', 'Tourne'], ['clignote', 'Clignote'], ['brille', 'Brille']];
+  var EASES = { douce: ['Douce', 'cubic-bezier(.2,.7,.2,1)'], rebond: ['Rebond', 'cubic-bezier(.3,1.6,.5,1)'], elastique: ['Élastique', 'cubic-bezier(.68,-0.6,.32,1.6)'], lineaire: ['Linéaire', 'linear'] };
+  var SECTION_DEFS = [['experience', 'Expérience'], ['education', 'Formation'], ['projects', 'Projets'], ['certificates', 'Certificats'], ['skills', 'Compétences'], ['languages', 'Langues'], ['engagement', 'Engagement'], ['contact', 'Contact']];
+  var DECO_SHAPES = {
+    cercle: ['Cercle', '<circle cx="50" cy="50" r="48"/>'],
+    carre: ['Carré', '<rect x="4" y="4" width="92" height="92" rx="10"/>'],
+    etoile: ['Étoile', '<path d="M50 3l13.5 30.5 33 3.3-24.8 22 7.3 32.5L50 74.6 21 91.3l7.3-32.5L3.5 36.8l33-3.3z"/>'],
+    triangle: ['Triangle', '<path d="M50 5 96 92H4z"/>'],
+    coeur: ['Cœur', '<path d="M50 90S6 62 6 32a22 22 0 0 1 44-6 22 22 0 0 1 44 6c0 30-44 58-44 58z"/>'],
+    blob: ['Forme organique', '<path d="M78 18c14 12 18 34 10 52s-28 28-48 26S6 82 4 60 14 16 34 8s30-2 44 10z"/>'],
+    anneau: ['Anneau', '<circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="12"/>'],
+    vague: ['Vague', '<path d="M4 50c12-18 24-18 36 0s24 18 36 0 16-12 20-6" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>']
+  };
+  // Ligne de temps par défaut de l'en-tête : [délai, durée] en millisecondes.
+  var DEFAULT_TIMELINE = { kicker: [0, 700], name: [150, 900], photo: [300, 1000], title: [600, 800], loc: [750, 700], about: [900, 800], cta: [1100, 700] };
+
+  function clampNum(v, lo, hi, dflt) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v * 10) / 10)) : dflt; }
+  function pick(v, allowed, dflt) { return allowed.indexOf(v) !== -1 ? v : dflt; }
+  var ANIM_IN_KEYS = ANIM_IN.map(function (a) { return a[0]; }), ANIM_LOOP_KEYS = ANIM_LOOP.map(function (a) { return a[0]; });
+  function hex(v) { return /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : ''; }
+
+  function sanitizeAnim(a) {
+    a = a && typeof a === 'object' ? a : {};
+    return {
+      in: pick(a.in, ANIM_IN_KEYS, 'aucune'), delay: clampNum(a.delay, 0, 6000, 0), dur: clampNum(a.dur, 100, 5000, 800),
+      ease: EASES[a.ease] ? a.ease : 'douce', loop: pick(a.loop, ANIM_LOOP_KEYS, 'aucune'), loopDur: clampNum(a.loopDur, 400, 12000, 3000),
+      custom: a.custom === true // l'utilisateur a réglé cette animation lui-même
+    };
+  }
+  function sanitizeDesign(d) {
+    d = d && typeof d === 'object' ? d : {};
+    var out = { timeline: d.timeline === true, el: {}, sections: [], deco: [] };
+    var el = d.el && typeof d.el === 'object' ? d.el : {};
+    DESIGN_TARGETS.forEach(function (t) {
+      var e = el[t[0]]; if (!e || typeof e !== 'object') return;
+      out.el[t[0]] = {
+        font: CUSTOM_FONTS[e.font] ? e.font : '', size: clampNum(e.size, 0, 600, 0), color: hex(e.color),
+        weight: pick(Number(e.weight), [0, 300, 400, 500, 600, 700, 800, 900], 0), align: pick(e.align, ['', 'left', 'center', 'right'], ''),
+        upper: e.upper === true, italic: e.italic === true, spacing: clampNum(e.spacing, -10, 40, 0), anim: sanitizeAnim(e.anim)
+      };
+    });
+    var given = Array.isArray(d.sections) ? d.sections : [], seen = {};
+    given.forEach(function (s) {
+      if (!s || typeof s !== 'object') return;
+      var def = SECTION_DEFS.filter(function (x) { return x[0] === s.id; })[0];
+      if (!def || seen[def[0]]) return; seen[def[0]] = 1;
+      out.sections.push({ id: def[0], hidden: s.hidden === true, title: String(s.title || '').slice(0, 40) });
+    });
+    SECTION_DEFS.forEach(function (x) { if (!seen[x[0]]) out.sections.push({ id: x[0], hidden: false, title: '' }); });
+    (Array.isArray(d.deco) ? d.deco : []).slice(0, 24).forEach(function (x, i) {
+      if (!x || typeof x !== 'object') return;
+      out.deco.push({
+        id: /^[a-z0-9]{1,12}$/.test(x.id) ? x.id : 'd' + i, kind: x.kind === 'forme' ? 'forme' : 'texte',
+        text: String(x.text || '').slice(0, 40), shape: DECO_SHAPES[x.shape] ? x.shape : 'cercle', color: hex(x.color) || '#f2b45a',
+        font: CUSTOM_FONTS[x.font] ? x.font : '', size: clampNum(x.size, 8, 500, 60), x: clampNum(x.x, -10, 110, 50), y: clampNum(x.y, -10, 110, 50),
+        rot: clampNum(x.rot, -180, 180, 0), opacity: clampNum(x.opacity, 0.05, 1, 1), layer: x.layer === 'derriere' ? 'derriere' : 'devant', anim: sanitizeAnim(x.anim)
+      });
+    });
+    return out;
+  }
+
+  var FX_KEYFRAMES =
+    '@keyframes fx-fondu{from{opacity:0}}@keyframes fx-monte{from{opacity:0;transform:translateY(40px)}}@keyframes fx-descend{from{opacity:0;transform:translateY(-40px)}}' +
+    '@keyframes fx-gauche{from{opacity:0;transform:translateX(-70px)}}@keyframes fx-droite{from{opacity:0;transform:translateX(70px)}}@keyframes fx-zoom{from{opacity:0;transform:scale(.55)}}' +
+    '@keyframes fx-rebond{0%{opacity:0;transform:scale(.3)}60%{opacity:1;transform:scale(1.08)}}@keyframes fx-rotation{from{opacity:0;transform:rotate(-25deg) scale(.7)}}' +
+    '@keyframes fx-flou{from{opacity:0;filter:blur(14px)}}@keyframes fx-lettres{from{transform:translateY(110%)}}' +
+    // les boucles utilisent translate / scale / rotate séparés pour ne pas écraser l'entrée (transform)
+    '@keyframes fx-flotte{50%{translate:0 -12px}}@keyframes fx-pulse{50%{scale:1.07}}@keyframes fx-balance{25%{rotate:-5deg}75%{rotate:5deg}}' +
+    '@keyframes fx-tourne{to{rotate:360deg}}@keyframes fx-clignote{50%{opacity:.35}}@keyframes fx-brille{50%{filter:drop-shadow(0 0 16px var(--accent))}}';
+
+  function animCss(a) {
+    var parts = [];
+    if (a.in !== 'aucune' && a.in !== 'lettres') parts.push('fx-' + a.in + ' ' + a.dur + 'ms ' + EASES[a.ease][1] + ' ' + a.delay + 'ms both');
+    if (a.loop !== 'aucune') parts.push('fx-' + a.loop + ' ' + a.loopDur + 'ms ' + (a.loop === 'tourne' ? 'linear' : 'ease-in-out') + ' ' + (a.delay + (a.in === 'aucune' ? 0 : a.dur)) + 'ms infinite');
+    return parts.length ? 'animation:' + parts.join(',') + ';' : 'animation:none;';
+  }
+  function sizeCss(px) { return 'font-size:clamp(' + Math.max(11, Math.round(px * 0.45)) + 'px,' + (px / 12).toFixed(2) + 'vw,' + px + 'px);'; }
+
+  function decoHtml(x) {
+    var inner = x.kind === 'forme'
+      ? '<svg viewBox="0 0 100 100" width="' + x.size + '" height="' + x.size + '" style="fill:' + x.color + ';color:' + x.color + ';display:block">' + DECO_SHAPES[x.shape][1] + '</svg>'
+      : '<span style="font-size:' + x.size + 'px;color:' + x.color + ';white-space:nowrap;line-height:1;font-weight:800' + (x.font ? ';font-family:' + CUSTOM_FONTS[x.font] : '') + '">' + esc(x.text || 'Texte') + '</span>';
+    return '<div class="deco" data-deco="' + x.id + '" data-ed="deco:' + x.id + '" style="left:' + x.x + '%;top:' + x.y + '%;z-index:' + (x.layer === 'derriere' ? -1 : 6) + '">' +
+      '<div class="deco-in" style="transform:translate(-50%,-50%) rotate(' + x.rot + 'deg);opacity:' + x.opacity + '">' + inner + '</div></div>';
+  }
+
+  function buildDesign(raw) {
+    var d = sanitizeDesign(raw), css = '.hero{position:relative;isolation:isolate}.deco{position:absolute;width:0;height:0;pointer-events:none}.deco-in{position:absolute;left:0;top:0}' + FX_KEYFRAMES;
+    var heroAnim = d.timeline || DESIGN_TARGETS.some(function (t) { return t[3] === 'hero' && d.el[t[0]] && d.el[t[0]].anim.in !== 'aucune'; });
+    if (heroAnim) css += 'body .hero-top,body .hero-body,body .photo-wrap{animation:none}';
+    DESIGN_TARGETS.forEach(function (t) {
+      var key = t[0], sel = 'body ' + t[2], e = d.el[key];
+      // En mode « ligne de temps », un élément sans animation réglée prend l'entrée par défaut.
+      var dflt = d.timeline && DEFAULT_TIMELINE[key] ? sanitizeAnim({ in: key === 'name' ? 'lettres' : 'monte', delay: DEFAULT_TIMELINE[key][0], dur: DEFAULT_TIMELINE[key][1] }) : null;
+      if (!e && dflt) e = { anim: dflt };
+      else if (e && dflt && !e.anim.custom && e.anim.in === 'aucune' && e.anim.loop === 'aucune') e = Object.assign({}, e, { anim: dflt });
+      if (!e) return;
+      // typographie
+      var txtSel = key === 'card' ? sel + ',' + sel + ' h3' : key === 'cta' ? sel + ' .btn' : key === 'chip' ? sel + ' .chip,body .marquee .chip' : sel;
+      var ty = '';
+      if (e.font) ty += 'font-family:' + CUSTOM_FONTS[e.font] + ';';
+      if (e.size) ty += key === 'photo' ? '' : sizeCss(Math.min(e.size, 220));
+      if (e.color) ty += 'color:' + e.color + ';';
+      if (e.weight) ty += 'font-weight:' + e.weight + ';';
+      if (e.align) ty += 'text-align:' + e.align + ';';
+      if (e.upper) ty += 'text-transform:uppercase;';
+      if (e.italic) ty += 'font-style:italic;';
+      if (e.spacing) ty += 'letter-spacing:' + (e.spacing / 100) + 'em;';
+      if (ty) css += txtSel + '{' + ty + '}';
+      if (key === 'name' && e.color) css += sel + ' .first,' + sel + ' .ch{color:' + e.color + ';text-shadow:none}';
+      if (key === 'name' && e.font) css += sel + ' .first{font-family:inherit}';
+      if (key === 'cta' && e.align) css += sel + '{justify-content:' + { left: 'flex-start', center: 'center', right: 'flex-end' }[e.align] + '}';
+      if (key === 'photo' && e.size) css += sel + '{max-width:min(' + e.size + 'px,100%)}';
+      // animation
+      var a = e.anim;
+      if (a.in === 'aucune' && a.loop === 'aucune') return;
+      if (t[3] === 'hero') {
+        if (key === 'name') {
+          css += sel + ' .ch{animation:none}';
+          if (a.in === 'lettres') css += sel + ' .wd{overflow:hidden;padding-bottom:.06em}' + sel + ' .ch{animation:fx-lettres ' + a.dur + 'ms ' + EASES[a.ease][1] + ' calc(' + a.delay + 'ms + var(--i) * 45ms) both}';
+        }
+        css += sel + '{' + animCss(a) + '}';
+      } else {
+        css += '.js ' + t[2] + '.rv{transition:none;transform:none;filter:none}.js ' + t[2] + '.rv:not(.in){opacity:0}';
+        if (a.in !== 'aucune' && a.in !== 'lettres') css += '.js ' + t[2] + '.rv.in{animation:fx-' + a.in + ' ' + a.dur + 'ms ' + EASES[a.ease][1] + ' calc(var(--d,0) * 90ms + ' + a.delay + 'ms) both}';
+        if (a.loop !== 'aucune') css += '.js ' + t[2] + '.rv.in' + (key === 'chip' ? ' .chip' : '') + '{animation:' + (a.in !== 'aucune' && a.in !== 'lettres' && key !== 'chip' ? 'fx-' + a.in + ' ' + a.dur + 'ms ' + EASES[a.ease][1] + ' both,' : '') + 'fx-' + a.loop + ' ' + a.loopDur + 'ms ease-in-out ' + a.dur + 'ms infinite}';
+      }
+    });
+    d.deco.forEach(function (x) { css += '[data-deco="' + x.id + '"]{' + animCss(x.anim) + '}'; });
+    return { css: css, design: d, deco: d.deco.map(decoHtml).join('') };
+  }
+
   function body(d, styleId, opts) {
     opts = opts || {};
     var name = String(d.name || '').trim() || 'Votre nom';
@@ -362,22 +513,25 @@
     var cta = (email ? '<a class="btn primary" href="mailto:' + esc(email) + '">Me contacter</a>' : '') + links;
     var title = String(d.title || '');
 
-    function section(t, inner) {
-      return inner ? '<section><h2 class="section-title rv"><span>' + esc(t) + '</span>' + (styleId === 'nature' || opts.wave ? WAVE : '') + '</h2>' + inner + '</section>' : '';
+    var design = opts.design || sanitizeDesign(null);
+    function section(id, t, inner) {
+      var s = design.sections.filter(function (x) { return x.id === id; })[0] || {};
+      if (!inner || s.hidden) return '';
+      return '<section data-sec="' + id + '"><h2 class="section-title rv" data-ed="sectionTitle"><span>' + esc(String(s.title || '').trim() || t) + '</span>' + (styleId === 'nature' || opts.wave ? WAVE : '') + '</h2>' + inner + '</section>';
     }
-    function cards(arr, fn) { return arr.map(function (x, i) { return fn(x).replace(/^<(a|div) class="card/, '<$1 style="--d:' + (i % 4) + '" class="rv card'); }).join(''); }
+    function cards(arr, fn) { return arr.map(function (x, i) { return fn(x).replace(/^<(a|div) class="card/, '<$1 data-ed="card" style="--d:' + (i % 4) + '" class="rv card'); }).join(''); }
 
     var hero =
       (styleId === 'editorial' ? '<div class="masthead"><span>N° 01</span><span>' + esc(d.kicker || 'Portfolio') + '</span><span>' + new Date().getFullYear() + '</span></div>' : '') +
-      '<header class="hero"><div class="hero-top">' +
-      (d.kicker && styleId !== 'editorial' ? '<div class="kicker">' + esc(d.kicker) + '</div>' : '') +
-      '<h1 class="name" data-text="' + esc(name) + '">' + nameHtml(name) + '</h1></div>' +
+      '<header class="hero">' + (opts.decoHtml || '') + '<div class="hero-top">' +
+      (d.kicker && styleId !== 'editorial' ? '<div class="kicker" data-ed="kicker">' + esc(d.kicker) + '</div>' : '') +
+      '<h1 class="name" data-ed="name" data-text="' + esc(name) + '">' + nameHtml(name) + '</h1></div>' +
       '<div class="hero-body">' +
-      (title ? '<div class="headline"><span class="typed" style="--n:' + Array.from(title).length + '">' + esc(title) + '</span></div>' : '') +
-      (d.location ? '<div class="loc">' + esc(d.location) + '</div>' : '') +
-      (d.about ? '<p class="about">' + esc(d.about) + '</p>' : '') +
-      (cta ? '<div class="cta">' + cta + '</div>' : '') +
-      '</div><div class="photo-wrap"><i class="orbit" aria-hidden="true"><b></b></i>' +
+      (title ? '<div class="headline" data-ed="title"><span class="typed" style="--n:' + Array.from(title).length + '">' + esc(title) + '</span></div>' : '') +
+      (d.location ? '<div class="loc" data-ed="loc">' + esc(d.location) + '</div>' : '') +
+      (d.about ? '<p class="about" data-ed="about">' + esc(d.about) + '</p>' : '') +
+      (cta ? '<div class="cta" data-ed="cta">' + cta + '</div>' : '') +
+      '</div><div class="photo-wrap" data-ed="photo"><i class="orbit" aria-hidden="true"><b></b></i>' +
       (photo ? '<img class="photo" src="' + esc(photo) + '" alt="' + esc(name) + '">' : '<div class="photo placeholder" aria-hidden="true">' + esc(initials(name)) + '</div>') +
       '</div></header>';
 
@@ -405,7 +559,7 @@
     var skillList = list(d.skills);
     var chips = skillList.map(function (s, i) { return '<span class="chip" style="animation-delay:' + (i * 60) + 'ms">' + esc(s) + '</span>'; }).join('');
     var marq = skillList.map(function (s) { return '<span class="chip">' + esc(s) + '</span>'; }).join('');
-    var skills = chips ? '<div class="chips rv">' + chips + '</div><div class="marquee rv" aria-hidden="true"><div class="track">' + marq + marq + marq + marq + '</div></div>' : '';
+    var skills = chips ? '<div class="chips rv" data-ed="chip">' + chips + '</div><div class="marquee rv" aria-hidden="true"><div class="track">' + marq + marq + marq + marq + '</div></div>' : '';
     var langs = cards(list(d.languages), function (l) {
       return '<div class="card"><h3>' + esc(l.name) + '</h3>' + (l.level ? '<span class="when">' + esc(l.level) + '</span>' : '') + '</div>';
     });
@@ -420,15 +574,14 @@
         (phone ? '<a class="btn" href="tel:' + esc(phone.replace(/[^\d+]/g, '')) + '">' + esc(phone) + '</a>' : '') + links + '</div>';
     }
 
+    var inner = {
+      experience: exp ? '<div class="grid">' + exp + '</div>' : '', education: edu ? '<div class="grid">' + edu + '</div>' : '',
+      projects: projects ? '<div class="grid">' + projects + '</div>' : '', certificates: certs ? '<div class="grid">' + certs + '</div>' : '',
+      skills: skills, languages: langs ? '<div class="langs">' + langs + '</div>' : '', engagement: eng ? '<div class="grid">' + eng + '</div>' : '', contact: contact
+    };
+    var labels = {}; SECTION_DEFS.forEach(function (x) { labels[x[0]] = x[1]; });
     return '<main class="wrap">' + hero +
-      section('Expérience', exp ? '<div class="grid">' + exp + '</div>' : '') +
-      section('Formation', edu ? '<div class="grid">' + edu + '</div>' : '') +
-      section('Projets', projects ? '<div class="grid">' + projects + '</div>' : '') +
-      section('Certificats', certs ? '<div class="grid">' + certs + '</div>' : '') +
-      section('Compétences', skills) +
-      section('Langues', langs ? '<div class="langs">' + langs + '</div>' : '') +
-      section('Engagement', eng ? '<div class="grid">' + eng + '</div>' : '') +
-      section('Contact', contact) +
+      design.sections.map(function (s) { return section(s.id, labels[s.id], inner[s.id]); }).join('') +
       '</main><footer>© ' + esc(name) + ' · Portfolio créé avec <a href="' + esc(root.FOLIO_HOME || 'https://suzune22.github.io/portfolioall/') + '" target="_blank" rel="noopener">Folio.ci</a></footer>';
   }
 
@@ -437,6 +590,7 @@
     var st;
     if (styleId === 'custom') st = buildCustom(d.custom);
     else { if (!STYLES[styleId]) styleId = 'nuit'; st = STYLES[styleId]; }
+    var dz = buildDesign(d.design);
     var title = (String(d.name || '').trim() || 'Portfolio') + (d.title ? ' — ' + d.title : '');
     var desc = String(d.about || d.title || '').slice(0, 160);
     return '<!doctype html><html lang="fr"><head><meta charset="utf-8">' +
@@ -446,12 +600,13 @@
       (/^https:/.test(safeImg(d.photo)) ? '<meta property="og:image" content="' + esc(d.photo) + '">' : '') +
       '<link rel="stylesheet" href="' + FONTS + '">' + (st.fonts ? '<link rel="stylesheet" href="' + st.fonts + '">' : '') +
       '<script>document.documentElement.classList.add("js")<\/script>' +
-      '<style>' + BASE_CSS + st.css + '</style></head><body' + (st.tilt ? ' data-tilt="1"' : '') + '>' +
-      (st.top || '') + body(d, styleId, { wave: st.wave }) + COMMON_JS + '</body></html>';
+      '<style>' + BASE_CSS + st.css + dz.css + '</style></head><body' + (st.tilt ? ' data-tilt="1"' : '') + '>' +
+      (st.top || '') + body(d, styleId, { wave: st.wave, design: dz.design, decoHtml: dz.deco }) + COMMON_JS + '</body></html>';
   }
 
   root.FolioRender = {
     html: html, STYLES: STYLES, STYLE_IDS: STYLE_IDS, esc: esc, safeUrl: safeUrl, safeImg: safeImg,
+    DESIGN: { targets: DESIGN_TARGETS, animIn: ANIM_IN, animLoop: ANIM_LOOP, eases: EASES, sections: SECTION_DEFS, shapes: DECO_SHAPES, timeline: DEFAULT_TIMELINE, sanitize: sanitizeDesign, fonts: Object.keys(CUSTOM_FONTS) },
     CUSTOM: { options: CUSTOM_OPTIONS, colors: CUSTOM_COLORS, fonts: Object.keys(CUSTOM_FONTS), sanitize: sanitizeCustom, preset: presetCustom, presets: Object.keys(CUSTOM_PRESETS) }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
