@@ -68,14 +68,81 @@
       return '<button type="button" class="style-card" role="radio" data-style="' + id + '" aria-checked="false">' +
         '<span class="sw">' + st.swatch.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span>' +
         '<b>' + R.esc(st.name) + '</b><small>' + R.esc(st.desc) + '</small></button>';
-    }).join('');
+    }).join('') +
+      '<button type="button" class="style-card custom" role="radio" data-style="custom" aria-checked="false">' +
+      '<span class="sw" id="customSwatch"></span><b>✦ Mon style</b><small>Composez vos couleurs, polices et animations.</small></button>';
     $('styleList').addEventListener('click', function (e) {
       var b = e.target.closest('[data-style]'); if (!b) return;
-      rec.style = b.getAttribute('data-style'); syncStyles(); changed();
+      var id = b.getAttribute('data-style');
+      // Premier passage sur « Mon style » : on part du style choisi juste avant.
+      if (id === 'custom' && !rec.data.custom) rec.data.custom = R.CUSTOM.preset(R.CUSTOM.presets.indexOf(rec.style) !== -1 ? rec.style : 'nuit');
+      rec.style = id; syncStyles(); changed();
     });
+    buildStudio();
   }
   function syncStyles() {
     document.querySelectorAll('.style-card').forEach(function (b) { b.setAttribute('aria-checked', b.getAttribute('data-style') === rec.style); });
+    $('studio').hidden = rec.style !== 'custom';
+    if (rec.style === 'custom') syncStudio();
+    var c = R.CUSTOM.sanitize(rec.data.custom);
+    $('customSwatch').innerHTML = rec.data.custom ? [c.bg, c.bg2, c.accent, c.accent2].map(function (x) { return '<i style="background:' + x + '"></i>'; }).join('')
+      : '<i class="rainbow"></i>';
+  }
+
+  /* ---------------- Studio de style ---------------- */
+  function buildStudio() {
+    var C = R.CUSTOM, h = '';
+    h += '<div class="studio-head"><b>Studio de style</b><label class="mini">Partir de <select id="st-preset"><option value="">choisir…</option>' +
+      C.presets.map(function (p) { return '<option value="' + p + '">' + R.esc(R.STYLES[p].name) + '</option>'; }).join('') + '</select></label></div>';
+    h += '<fieldset><legend>Couleurs</legend><div class="colors">' + C.colors.map(function (k) {
+      return '<label class="color"><input type="color" id="st-' + k[0] + '" data-c="' + k[0] + '" /><span>' + R.esc(k[1]) + '</span></label>';
+    }).join('') + '</div></fieldset>';
+    var fontOpts = C.fonts.map(function (f) { return '<option value="' + R.esc(f) + '" style="font-family:\'' + R.esc(f) + '\'">' + R.esc(f) + '</option>'; }).join('');
+    h += '<fieldset><legend>Polices et formes</legend><div class="opts">' +
+      '<label class="field"><span>Titres</span><select id="st-fontTitle" data-o="fontTitle">' + fontOpts + '</select></label>' +
+      '<label class="field"><span>Texte</span><select id="st-fontText" data-o="fontText">' + fontOpts + '</select></label>' +
+      '<label class="field"><span>Arrondi des coins : <output id="st-radius-out"></output></span><input type="range" id="st-radius" data-o="radius" min="0" max="28" step="1" /></label>' +
+      '</div></fieldset>';
+    var groups = [['Mise en page', ['layout', 'upper', 'photoShape']], ['Animations', ['bgFx', 'nameFx', 'typing', 'photoFx', 'reveal', 'speed']], ['Cartes et détails', ['cardStyle', 'border', 'hover', 'skills', 'titleFx', 'cursor']]];
+    groups.forEach(function (g) {
+      h += '<fieldset><legend>' + g[0] + '</legend><div class="opts">' + g[1].map(function (key) {
+        var o = C.options.filter(function (x) { return x[0] === key; })[0];
+        return '<label class="field"><span>' + R.esc(o[1]) + '</span><select id="st-' + key + '" data-o="' + key + '">' +
+          o[2].map(function (ch) { return '<option value="' + ch[0] + '">' + R.esc(ch[1]) + '</option>'; }).join('') + '</select></label>';
+      }).join('') + '</div></fieldset>';
+    });
+    h += '<div class="studio-foot"><button type="button" class="btn ghost small" id="st-random">🎲 Style au hasard</button></div>';
+    $('studio').innerHTML = h;
+
+    $('studio').addEventListener('input', function (e) {
+      var k = e.target.getAttribute('data-c') || e.target.getAttribute('data-o'); if (!k || !rec.data.custom) return;
+      rec.data.custom[k] = k === 'radius' ? +e.target.value : e.target.value;
+      if (k === 'radius') $('st-radius-out').textContent = e.target.value + ' px';
+      if (e.target.getAttribute('data-c')) syncStyles();
+      changed();
+    });
+    $('st-preset').addEventListener('change', function (e) {
+      if (!e.target.value) return;
+      rec.data.custom = R.CUSTOM.preset(e.target.value); e.target.value = ''; syncStyles(); changed();
+    });
+    $('st-random').onclick = function () {
+      var c = {}, pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+      R.CUSTOM.options.forEach(function (o) { c[o[0]] = pick(o[2])[0]; });
+      var dark = Math.random() < 0.5, hue = Math.floor(Math.random() * 360);
+      var hsl = function (h, s, l) { s /= 100; l /= 100; var f = function (n) { var k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
+      c.bg = dark ? hsl(hue, 45, 8) : hsl(hue, 30, 95); c.bg2 = dark ? hsl(hue, 45, 16) : hsl(hue, 25, 88);
+      c.ink = dark ? hsl(hue, 20, 94) : hsl(hue, 30, 12); c.accent = hsl((hue + 180) % 360, 80, dark ? 62 : 45); c.accent2 = hsl((hue + 40) % 360, 85, dark ? 64 : 48);
+      c.fontTitle = pick(R.CUSTOM.fonts); c.fontText = pick(['Inter', 'Plus Jakarta Sans', 'Nunito', 'Source Serif 4', 'Poppins', 'Sora']);
+      c.radius = pick([0, 6, 12, 18, 24]); c.reveal = pick(['monte', 'zoom', 'glisse', 'flou']);
+      rec.data.custom = R.CUSTOM.sanitize(c); syncStyles(); changed();
+    };
+  }
+  function syncStudio() {
+    var c = rec.data.custom = R.CUSTOM.sanitize(rec.data.custom);
+    R.CUSTOM.colors.forEach(function (k) { $('st-' + k[0]).value = c[k[0]]; });
+    R.CUSTOM.options.forEach(function (o) { $('st-' + o[0]).value = c[o[0]]; });
+    $('st-fontTitle').value = c.fontTitle; $('st-fontText').value = c.fontText;
+    $('st-radius').value = c.radius; $('st-radius-out').textContent = c.radius + ' px';
   }
 
   function listHtml(key) {

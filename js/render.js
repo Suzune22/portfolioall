@@ -213,7 +213,146 @@
 
   var WAVE = '<svg class="wave" viewBox="0 0 120 14" aria-hidden="true"><path d="M2 7c10-8 18 8 28 0s18-8 28 0 18 8 28 0 18-8 28 0"/></svg>';
 
-  function body(d, styleId) {
+  /* ====================== style personnalisé (« Mon style ») ======================
+   * L'utilisateur ne saisit jamais de CSS : il choisit parmi des options fermées.
+   * sanitizeCustom() n'accepte que des couleurs #rrggbb, des valeurs de listes et des nombres bornés ;
+   * tout le reste est remplacé par la valeur par défaut. */
+  var CUSTOM_FONTS = {
+    'Plus Jakarta Sans': '"Plus Jakarta Sans",system-ui,sans-serif', 'Inter': '"Inter",system-ui,sans-serif',
+    'Sora': '"Sora",system-ui,sans-serif', 'Bricolage Grotesque': '"Bricolage Grotesque",system-ui,sans-serif',
+    'Poppins': '"Poppins",system-ui,sans-serif', 'Nunito': '"Nunito",system-ui,sans-serif',
+    'Fraunces': '"Fraunces",Georgia,serif', 'Playfair Display': '"Playfair Display",Georgia,serif',
+    'DM Serif Display': '"DM Serif Display",Georgia,serif', 'Source Serif 4': '"Source Serif 4",Georgia,serif',
+    'Bebas Neue': '"Bebas Neue",Impact,sans-serif', 'Caveat': '"Caveat",cursive', 'JetBrains Mono': '"JetBrains Mono",monospace'
+  };
+  var CUSTOM_FONT_URL = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Poppins:wght@400;600;800&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Bebas+Neue&family=Caveat:wght@600;700&display=swap';
+
+  // [clé, libellé, choix [valeur, libellé], valeur par défaut]
+  var CUSTOM_OPTIONS = [
+    ['layout', 'Disposition', [['classique', 'Classique'], ['centre', 'Centrée'], ['magazine', 'Magazine']], 'classique'],
+    ['bgFx', 'Fond animé', [['aucun', 'Aucun'], ['etoiles', 'Étoiles filantes'], ['grille', 'Grille néon'], ['formes', 'Formes qui ondulent'], ['feuilles', 'Feuilles qui tombent'], ['bulles', 'Bulles'], ['degrade', 'Dégradé qui bouge']], 'etoiles'],
+    ['nameFx', 'Animation du nom', [['aucun', 'Aucune'], ['lettres', 'Lettre par lettre'], ['eclat', 'Éclat'], ['vague', 'Vague'], ['mots', 'Mot par mot'], ['glitch', 'Glitch']], 'lettres'],
+    ['typing', 'Titre', [['non', 'Fixe'], ['oui', 'Tapé au clavier']], 'non'],
+    ['upper', 'Nom', [['non', 'Normal'], ['oui', 'En majuscules']], 'non'],
+    ['photoShape', 'Forme de la photo', [['cercle', 'Cercle'], ['arrondi', 'Arrondie'], ['carre', 'Carrée'], ['organique', 'Organique']], 'cercle'],
+    ['photoFx', 'Animation de la photo', [['aucun', 'Aucune'], ['flotte', 'Flotte'], ['orbite', 'Orbite'], ['respire', 'Respire'], ['zoom', 'Zoom lent'], ['neon', 'Néon']], 'flotte'],
+    ['reveal', 'Apparition au défilement', [['monte', 'Monte'], ['zoom', 'Zoom'], ['glisse', 'Glisse'], ['flou', 'Flou'], ['aucun', 'Aucune']], 'monte'],
+    ['cardStyle', 'Cartes', [['verre', 'Verre'], ['plein', 'Pleines'], ['ligne', 'Simple trait']], 'verre'],
+    ['border', 'Bordure des cartes', [['simple', 'Simple'], ['lumineuse', 'Lumineuse qui tourne'], ['aucune', 'Aucune']], 'simple'],
+    ['hover', 'Survol des cartes', [['souleve', 'Se soulèvent'], ['incline', 'S’inclinent en 3D'], ['bascule', 'Basculent'], ['lueur', 'Lueur'], ['aucun', 'Rien']], 'souleve'],
+    ['skills', 'Compétences', [['pastilles', 'Pastilles'], ['bandeau', 'Bandeau défilant'], ['galets', 'Galets']], 'pastilles'],
+    ['titleFx', 'Titres de section', [['trait', 'Trait qui se dessine'], ['vague', 'Vague'], ['terminal', 'Terminal'], ['aucun', 'Simples']], 'trait'],
+    ['cursor', 'Curseur', [['normal', 'Normal'], ['cercle', 'Cercle qui suit']], 'normal'],
+    ['speed', 'Vitesse des animations', [['lent', 'Lente'], ['normal', 'Normale'], ['rapide', 'Rapide']], 'normal']
+  ];
+  var CUSTOM_COLORS = [['bg', 'Fond', '#0b1748'], ['bg2', 'Fond secondaire', '#1a3388'], ['ink', 'Texte', '#f4f6ff'], ['accent', 'Accent', '#5b8cff'], ['accent2', 'Accent 2', '#f2b45a']];
+  var CUSTOM_DEFAULTS = { fontTitle: 'Plus Jakarta Sans', fontText: 'Plus Jakarta Sans', radius: 16 };
+  CUSTOM_OPTIONS.forEach(function (o) { CUSTOM_DEFAULTS[o[0]] = o[3]; });
+  CUSTOM_COLORS.forEach(function (c) { CUSTOM_DEFAULTS[c[0]] = c[2]; });
+
+  // Points de départ, inspirés des 5 styles.
+  var CUSTOM_PRESETS = {
+    nuit: {},
+    minimal: { bg: '#ffffff', bg2: '#f2f2ef', ink: '#111111', accent: '#2b59ff', accent2: '#2b59ff', fontTitle: 'Inter', fontText: 'Inter', radius: 0, bgFx: 'aucun', nameFx: 'lettres', photoShape: 'carre', photoFx: 'aucun', cardStyle: 'ligne', border: 'aucune', skills: 'bandeau', cursor: 'cercle' },
+    editorial: { bg: '#f5f0e6', bg2: '#ebe2d0', ink: '#1d1a16', accent: '#b3402a', accent2: '#b3402a', fontTitle: 'Fraunces', fontText: 'Source Serif 4', radius: 2, layout: 'magazine', bgFx: 'aucun', nameFx: 'mots', photoShape: 'carre', photoFx: 'zoom', cardStyle: 'plein', hover: 'bascule', skills: 'bandeau' },
+    neon: { bg: '#07070d', bg2: '#12121f', ink: '#eef0ff', accent: '#22e6ff', accent2: '#ff3dbb', fontTitle: 'Sora', fontText: 'Sora', radius: 6, bgFx: 'grille', nameFx: 'glitch', typing: 'oui', upper: 'oui', photoShape: 'arrondi', photoFx: 'neon', border: 'lumineuse', hover: 'incline', titleFx: 'terminal' },
+    nature: { bg: '#f1ece1', bg2: '#dfe5d0', ink: '#26301d', accent: '#5d7a3a', accent2: '#c0612b', fontTitle: 'DM Serif Display', fontText: 'Nunito', radius: 24, bgFx: 'feuilles', nameFx: 'vague', photoShape: 'organique', photoFx: 'respire', cardStyle: 'plein', skills: 'galets', titleFx: 'vague' }
+  };
+
+  function sanitizeCustom(c) {
+    c = c && typeof c === 'object' ? c : {};
+    var out = {};
+    CUSTOM_OPTIONS.forEach(function (o) {
+      var ok = o[2].some(function (ch) { return ch[0] === c[o[0]]; });
+      out[o[0]] = ok ? c[o[0]] : o[3];
+    });
+    CUSTOM_COLORS.forEach(function (k) { out[k[0]] = /^#[0-9a-f]{6}$/i.test(c[k[0]]) ? c[k[0]].toLowerCase() : k[2]; });
+    out.fontTitle = CUSTOM_FONTS[c.fontTitle] ? c.fontTitle : CUSTOM_DEFAULTS.fontTitle;
+    out.fontText = CUSTOM_FONTS[c.fontText] ? c.fontText : CUSTOM_DEFAULTS.fontText;
+    var r = parseInt(c.radius, 10); out.radius = isNaN(r) ? CUSTOM_DEFAULTS.radius : Math.max(0, Math.min(28, r));
+    return out;
+  }
+  function presetCustom(id) { return sanitizeCustom(Object.assign({}, CUSTOM_DEFAULTS, CUSTOM_PRESETS[id] || {})); }
+
+  function lum(hex) {
+    var v = [1, 3, 5].map(function (i) { var x = parseInt(hex.substr(i, 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  }
+
+  function buildCustom(raw) {
+    var c = sanitizeCustom(raw), dark = lum(c.bg) < 0.4, sp = { lent: 1.6, normal: 1, rapide: 0.6 }[c.speed];
+    var t = function (s) { return (s * sp).toFixed(2) + 's'; };
+    var css = ':root{--bg:' + c.bg + ';--bg2:' + c.bg2 + ';--ink:' + c.ink + ';--accent:' + c.accent + ';--accent2:' + c.accent2 +
+      ';--muted:color-mix(in srgb,' + c.ink + ' 72%,' + c.bg + ');--line:color-mix(in srgb,' + c.ink + ' 18%,transparent)' +
+      ';--on-accent:' + (lum(c.accent) > 0.45 ? '#111111' : '#ffffff') +
+      ';--card:' + (c.cardStyle === 'verre' ? (dark ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.6)') : c.cardStyle === 'plein' ? 'color-mix(in srgb,' + c.bg2 + ' 70%,' + c.bg + ')' : 'transparent') +
+      ';--display:' + CUSTOM_FONTS[c.fontTitle] + ';--body:' + CUSTOM_FONTS[c.fontText] + ';--mono:"JetBrains Mono",monospace;--radius:' + c.radius + 'px;color-scheme:' + (dark ? 'dark' : 'light') + '}';
+    css += 'body{background:radial-gradient(50% 45% at 85% 5%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 70%),radial-gradient(45% 40% at 5% 60%,color-mix(in srgb,var(--accent2) 22%,transparent),transparent 70%),linear-gradient(180deg,var(--bg),var(--bg2) 55%,var(--bg));background-attachment:fixed}';
+    var top = '';
+
+    // disposition
+    var shapeRadius = { cercle: '50%', arrondi: '18%', carre: '0', organique: '46% 54% 42% 58%/55% 45% 55% 45%' }[c.photoShape];
+    if (c.layout === 'centre') css += '.hero{grid-template-columns:1fr;grid-template-areas:"photo" "top" "body";text-align:center;justify-items:center}.hero .about{margin-inline:auto}.hero .cta{justify-content:center}.photo-wrap{max-width:240px;margin-bottom:34px}';
+    if (c.layout === 'magazine') css += '.hero{grid-template-columns:1.1fr .9fr;grid-template-areas:"top top" "body photo";border-bottom:1px solid var(--line)}.name{font-size:clamp(3.2rem,11vw,7.6rem);line-height:.92}@media(max-width:760px){.hero{grid-template-columns:1fr;grid-template-areas:"top" "photo" "body"}}';
+    if (c.upper === 'oui') css += '.name{text-transform:uppercase;letter-spacing:-.01em}';
+    css += '.name .first{color:var(--accent)}';
+
+    // fond animé
+    if (c.bgFx === 'etoiles') top += STARS;
+    if (c.bgFx === 'grille') { top += '<div class="synth" aria-hidden="true"></div>'; css += '.synth{position:fixed;left:-50%;right:-50%;bottom:-10vh;height:55vh;z-index:-1;pointer-events:none;transform:perspective(320px) rotateX(62deg);transform-origin:bottom;background:linear-gradient(color-mix(in srgb,var(--accent2) 60%,transparent) 2px,transparent 2px) 0 0/100% 44px,linear-gradient(90deg,color-mix(in srgb,var(--accent) 50%,transparent) 2px,transparent 2px) 0 0/60px 100%;animation:grid ' + t(1.6) + ' linear infinite;-webkit-mask-image:linear-gradient(transparent,#000 60%);mask-image:linear-gradient(transparent,#000 60%)}@keyframes grid{to{background-position:0 44px,0 0}}'; }
+    if (c.bgFx === 'formes') { top += '<div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>'; css += '.blobs{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.blobs i{position:absolute;display:block;opacity:.4;filter:blur(2px);animation:morph ' + t(14) + ' ease-in-out infinite alternate,drift ' + t(22) + ' ease-in-out infinite alternate}.blobs i:nth-child(1){width:46vmax;height:46vmax;right:-14vmax;top:-16vmax;background:var(--accent)}.blobs i:nth-child(2){width:34vmax;height:34vmax;left:-12vmax;bottom:-10vmax;background:var(--accent2)}.blobs i:nth-child(3){width:20vmax;height:20vmax;left:40%;top:45%;background:var(--bg2)}@keyframes drift{to{transform:translate(4vmax,3vmax) rotate(25deg)}}'; }
+    if (c.bgFx === 'feuilles') { top += '<div aria-hidden="true">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return leaf(i).replace(/fill="#[0-9a-f]{6}"/, 'style="fill:var(--' + (i % 2 ? 'accent2' : 'accent') + ')"'); }).join('') + '</div>'; css += '.leaf{position:fixed;top:-40px;z-index:-1;pointer-events:none;animation-name:fall;animation-timing-function:linear;animation-iteration-count:infinite;opacity:.8}@keyframes fall{0%{transform:translate(0,-5vh) rotate(0)}25%{transform:translate(40px,25vh) rotate(90deg)}50%{transform:translate(-30px,55vh) rotate(180deg)}75%{transform:translate(35px,80vh) rotate(260deg)}100%{transform:translate(-10px,110vh) rotate(360deg)}}'; }
+    if (c.bgFx === 'bulles') { top += '<div class="bubbles" aria-hidden="true">' + [8, 19, 27, 38, 51, 63, 72, 84, 93].map(function (l, i) { return '<i style="left:' + l + '%;width:' + (14 + (i * 7) % 30) + 'px;height:' + (14 + (i * 7) % 30) + 'px;animation-delay:-' + (i * 1.7).toFixed(1) + 's"></i>'; }).join('') + '</div>'; css += '.bubbles{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.bubbles i{position:absolute;bottom:-60px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--accent) 60%,transparent);background:color-mix(in srgb,var(--accent2) 14%,transparent);animation:bub ' + t(13) + ' ease-in infinite}@keyframes bub{0%{transform:translate(0,0)}50%{transform:translate(18px,-55vh)}100%{transform:translate(-12px,-115vh);opacity:.2}}'; }
+    if (c.bgFx === 'degrade') css += 'body{background:linear-gradient(120deg,var(--bg),var(--bg2),color-mix(in srgb,var(--accent) 35%,var(--bg)),var(--bg2),var(--bg));background-size:400% 400%;animation:grad ' + t(18) + ' ease infinite}@keyframes grad{50%{background-position:100% 50%}}';
+    css += '@keyframes morph{0%{border-radius:42% 58% 63% 37%/45% 38% 62% 55%}50%{border-radius:63% 37% 41% 59%/58% 61% 39% 42%}100%{border-radius:38% 62% 55% 45%/40% 55% 45% 60%}}';
+
+    // animation du nom
+    var chAnim = { lettres: 'up ' + t(0.9) + ' cubic-bezier(.7,0,.2,1) both', eclat: 'starIn ' + t(0.8) + ' cubic-bezier(.2,.7,.2,1) both', vague: 'wave ' + t(1) + ' cubic-bezier(.3,1.6,.5,1) both' }[c.nameFx];
+    if (chAnim) css += '.name .ch{animation:' + chAnim + ';animation-delay:calc(.15s + var(--i) * ' + Math.round(45 * sp) + 'ms)}' + (c.nameFx === 'lettres' ? '.name .wd{overflow:hidden;padding-bottom:.06em}' : '');
+    if (c.nameFx === 'mots') css += '.name .wd{overflow:hidden;vertical-align:bottom;padding-bottom:.08em}.name .wd .ch{animation:up ' + t(1) + ' cubic-bezier(.7,0,.2,1) both;animation-delay:calc(.15s + var(--w) * ' + Math.round(180 * sp) + 'ms)}';
+    if (c.nameFx === 'glitch') css += '.name{position:relative}.name::before,.name::after{content:attr(data-text);position:absolute;inset:0;pointer-events:none;opacity:0}.name::before{color:var(--accent2);animation:gl1 ' + t(4) + ' steps(1) infinite}.name::after{color:var(--accent);animation:gl2 ' + t(4) + ' steps(1) infinite}' +
+      '@keyframes gl1{0%,88%,100%{opacity:0}89%{opacity:.85;transform:translate(-4px,1px);clip-path:inset(0 0 55% 0)}91%{opacity:.85;transform:translate(3px,-1px);clip-path:inset(45% 0 0 0)}93%{opacity:0}}@keyframes gl2{0%,88%,100%{opacity:0}90%{opacity:.85;transform:translate(4px,-1px);clip-path:inset(30% 0 35% 0)}92%{opacity:.85;transform:translate(-3px,2px);clip-path:inset(0 0 70% 0)}94%{opacity:0}}';
+    css += '@keyframes up{from{transform:translateY(110%)}to{transform:none}}@keyframes starIn{from{opacity:0;transform:translateY(.6em) scale(.6);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}@keyframes wave{from{opacity:0;transform:translateY(.7em) rotate(8deg)}to{opacity:1;transform:none}}';
+    if (c.typing === 'oui') css += '.headline .typed{display:inline-block;max-width:100%;overflow:hidden;white-space:nowrap;vertical-align:bottom;border-right:2px solid var(--accent2);width:calc(var(--n) * 1ch + 2px);font-family:var(--mono);animation:type ' + t(2.2) + ' steps(var(--n)) .6s both,caret .8s step-end infinite}@keyframes type{from{width:0}}@keyframes caret{50%{border-color:transparent}}@media(max-width:760px){.headline .typed{display:inline;white-space:normal;width:auto;border-right:0;animation:none}}';
+
+    // photo
+    css += '.photo{border-radius:' + { cercle: '50%', arrondi: '18%', carre: '0', organique: '46% 54% 42% 58%/55% 45% 55% 45%' }[c.photoShape] + ';box-shadow:0 26px 50px -24px rgba(0,0,0,.55)}';
+    if (c.photoFx === 'flotte') css += '.photo{animation:float ' + t(6) + ' ease-in-out infinite}@keyframes float{50%{transform:translateY(-12px)}}';
+    if (c.photoFx === 'orbite') css += '.orbit{display:block;position:absolute;inset:-9%;border:1.5px dashed color-mix(in srgb,var(--accent) 60%,transparent);border-radius:50%;animation:spin ' + t(22) + ' linear infinite}.orbit b{position:absolute;top:50%;left:-7px;width:14px;height:14px;border-radius:50%;background:var(--accent2);box-shadow:0 0 18px var(--accent2)}@keyframes spin{to{transform:rotate(360deg)}}';
+    if (c.photoFx === 'respire') css += '.photo{animation:morph ' + t(9) + ' ease-in-out infinite alternate}';
+    if (c.photoFx === 'zoom') css += '.photo-wrap{overflow:hidden;border-radius:' + { cercle: '50%', arrondi: '18%', carre: '0', organique: '46% 54% 42% 58%/55% 45% 55% 45%' }[c.photoShape] + '}.photo{animation:kb ' + t(18) + ' ease-in-out infinite alternate}@keyframes kb{to{transform:scale(1.12)}}';
+    if (c.photoFx === 'neon') css += '.photo{box-shadow:0 0 0 2px var(--accent),0 0 40px color-mix(in srgb,var(--accent) 60%,transparent)}.photo-wrap::before{content:"";position:absolute;inset:-12px;border:1px solid var(--accent2);border-radius:' + shapeRadius + ';animation:flick ' + t(3) + ' infinite}@keyframes flick{0%,47%,100%{opacity:1}48%{opacity:.2}}';
+
+    // apparition au défilement
+    var rv = { monte: 'translateY(30px)', zoom: 'scale(.9)', glisse: 'translateX(-40px)', flou: 'translateY(10px)', aucun: 'none' }[c.reveal];
+    css += '.js .rv{transform:' + rv + ';transition-duration:' + t(0.8) + (c.reveal === 'flou' ? ';filter:blur(10px)' : '') + (c.reveal === 'aucun' ? ';opacity:1' : '') + '}.js .rv.in{filter:none}';
+
+    // cartes
+    if (c.cardStyle === 'verre') css += '.card{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}';
+    if (c.cardStyle === 'ligne') css += '.card{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:20px 0}.card .thumb{margin:0 0 14px;border-radius:0}';
+    if (c.border === 'aucune' && c.cardStyle !== 'ligne') css += '.card{border-color:transparent}';
+    if (c.border === 'lumineuse' && c.cardStyle !== 'ligne') css += '.card{border:1px solid transparent;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,conic-gradient(from var(--a,0deg),var(--accent),var(--accent2),transparent 40%,var(--accent)) border-box;animation:rot ' + t(6) + ' linear infinite}@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}@keyframes rot{to{--a:360deg}}';
+    if (c.hover === 'aucun') css += '.card:hover{transform:none}';
+    if (c.hover === 'bascule') css += '.card{transform-origin:top center}.card:hover{transform:perspective(700px) rotateX(6deg) translateY(-4px);box-shadow:0 18px 30px -20px rgba(0,0,0,.5)}';
+    if (c.hover === 'lueur') css += '.card{overflow:hidden}.card:hover{transform:none;box-shadow:0 0 0 1px var(--accent),0 0 34px -6px var(--accent)}';
+    if (c.hover === 'incline') css += '.card{overflow:hidden}.card::before{content:"";position:absolute;inset:0;background:radial-gradient(300px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--accent) 22%,transparent),transparent 60%);opacity:0;transition:opacity .3s;pointer-events:none}.card:hover::before{opacity:1}';
+
+    // compétences
+    if (c.skills === 'bandeau') css += '.chips{display:none}.marquee{display:block}.marquee .track{animation-duration:' + t(28) + '}.marquee .chip{border:0;background:none;font-family:var(--display);font-size:clamp(1.5rem,4vw,2.4rem);font-weight:800;padding:0}.marquee .chip::after{content:" ✦";color:var(--accent);margin-left:12px}';
+    if (c.skills === 'galets') css += '.chip{background:var(--bg2);border-color:transparent;border-radius:999px 999px 999px 4px}.chips .chip{animation:pop ' + t(0.7) + ' cubic-bezier(.3,1.6,.5,1) both}@keyframes pop{from{opacity:0;transform:scale(.4)}}';
+
+    // titres de section
+    if (c.titleFx === 'trait') css += '.section-title::after{content:"";position:absolute;left:0;bottom:-6px;height:3px;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px;transform:scaleX(0);transform-origin:left;transition:transform ' + t(0.9) + ' .2s}.section-title.in::after{transform:none}';
+    if (c.titleFx === 'vague') css += '.section-title .wave{display:block;width:120px;height:14px;margin-top:6px}.section-title .wave path{stroke:var(--accent2);stroke-width:3;fill:none;stroke-linecap:round;stroke-dasharray:160;stroke-dashoffset:160;transition:stroke-dashoffset ' + t(1.4) + ' .2s}.section-title.in .wave path{stroke-dashoffset:0}';
+    if (c.titleFx === 'terminal') css += '.section-title{font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;font-size:1.4rem}.section-title::before{content:"> ";color:var(--accent2)}';
+
+    if (c.cursor === 'cercle') { top += '<div class="cursor" aria-hidden="true"></div>'; css += '.cursor{position:fixed;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;background:#fff;mix-blend-mode:difference;pointer-events:none;z-index:50;opacity:0;transition:width .25s,height .25s,left .25s,top .25s}.cursor.big{width:80px;height:80px;left:-40px;top:-40px}'; }
+
+    return { css: css, top: top, tilt: c.hover === 'incline', fonts: CUSTOM_FONT_URL, wave: c.titleFx === 'vague', options: c };
+  }
+
+  function body(d, styleId, opts) {
+    opts = opts || {};
     var name = String(d.name || '').trim() || 'Votre nom';
     var photo = safeImg(d.photo);
     var links = list(d.links).map(function (l) {
@@ -224,7 +363,7 @@
     var title = String(d.title || '');
 
     function section(t, inner) {
-      return inner ? '<section><h2 class="section-title rv"><span>' + esc(t) + '</span>' + (styleId === 'nature' ? WAVE : '') + '</h2>' + inner + '</section>' : '';
+      return inner ? '<section><h2 class="section-title rv"><span>' + esc(t) + '</span>' + (styleId === 'nature' || opts.wave ? WAVE : '') + '</h2>' + inner + '</section>' : '';
     }
     function cards(arr, fn) { return arr.map(function (x, i) { return fn(x).replace(/^<(a|div) class="card/, '<$1 style="--d:' + (i % 4) + '" class="rv card'); }).join(''); }
 
@@ -295,8 +434,9 @@
 
   function html(data, styleId) {
     var d = data || {};
-    if (!STYLES[styleId]) styleId = 'nuit';
-    var st = STYLES[styleId];
+    var st;
+    if (styleId === 'custom') st = buildCustom(d.custom);
+    else { if (!STYLES[styleId]) styleId = 'nuit'; st = STYLES[styleId]; }
     var title = (String(d.name || '').trim() || 'Portfolio') + (d.title ? ' — ' + d.title : '');
     var desc = String(d.about || d.title || '').slice(0, 160);
     return '<!doctype html><html lang="fr"><head><meta charset="utf-8">' +
@@ -304,11 +444,14 @@
       '<title>' + esc(title) + '</title><meta name="description" content="' + esc(desc) + '">' +
       '<meta property="og:title" content="' + esc(title) + '"><meta property="og:description" content="' + esc(desc) + '">' +
       (/^https:/.test(safeImg(d.photo)) ? '<meta property="og:image" content="' + esc(d.photo) + '">' : '') +
-      '<link rel="stylesheet" href="' + FONTS + '">' +
+      '<link rel="stylesheet" href="' + FONTS + '">' + (st.fonts ? '<link rel="stylesheet" href="' + st.fonts + '">' : '') +
       '<script>document.documentElement.classList.add("js")<\/script>' +
       '<style>' + BASE_CSS + st.css + '</style></head><body' + (st.tilt ? ' data-tilt="1"' : '') + '>' +
-      (st.top || '') + body(d, styleId) + COMMON_JS + '</body></html>';
+      (st.top || '') + body(d, styleId, { wave: st.wave }) + COMMON_JS + '</body></html>';
   }
 
-  root.FolioRender = { html: html, STYLES: STYLES, STYLE_IDS: STYLE_IDS, esc: esc, safeUrl: safeUrl, safeImg: safeImg };
+  root.FolioRender = {
+    html: html, STYLES: STYLES, STYLE_IDS: STYLE_IDS, esc: esc, safeUrl: safeUrl, safeImg: safeImg,
+    CUSTOM: { options: CUSTOM_OPTIONS, colors: CUSTOM_COLORS, fonts: Object.keys(CUSTOM_FONTS), sanitize: sanitizeCustom, preset: presetCustom, presets: Object.keys(CUSTOM_PRESETS) }
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

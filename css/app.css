@@ -118,4 +118,24 @@ a{ color:inherit; }
 .frame-wrap iframe{ width:100%; height:100%; border:0; background:#fff; transition:width .3s ease; }
 .frame-wrap.mobile iframe{ width:390px; max-width:100%; border-left:1px solid var(--line); border-right:1px solid var(--line); }
 
+/* Studio de style */
+.style-card.custom{ border-style:dashed; }
+.style-card .sw .rainbow{ background:linear-gradient(90deg,#f07800,#f2b45a,#00915a,#22e6ff,#5b8cff,#ff3dbb); }
+.studio{ margin-top:16px; border:1.5px solid color-mix(in srgb, var(--orange) 45%, var(--line)); border-radius:14px; padding:16px; background:var(--surface-2); }
+.studio-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+.studio-head b{ font:800 1.1rem var(--display); }
+.studio .mini{ font-size:14px; color:var(--muted); display:flex; align-items:center; gap:8px; }
+.studio select, .studio .mini select{ width:100%; padding:9px 10px; border-radius:9px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:15px var(--body); }
+.studio .mini select{ width:auto; }
+.studio fieldset{ border:0; border-top:1px solid var(--line); margin:12px 0 0; padding:12px 0 0; min-width:0; }
+.studio legend{ font-weight:700; font-size:14px; padding:0 6px 0 0; }
+.studio .opts{ display:grid; grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:4px 12px; margin-top:8px; }
+.studio .opts .field{ margin-bottom:8px; }
+.studio .opts .field > span{ font-size:13px; font-weight:600; color:var(--muted); }
+.studio input[type=range]{ width:100%; accent-color:var(--orange); }
+.colors{ display:grid; grid-template-columns:repeat(auto-fill, minmax(110px,1fr)); gap:10px; margin-top:8px; }
+.color{ display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; cursor:pointer; }
+.color input{ width:38px; height:38px; padding:0; border:1px solid var(--line); border-radius:10px; background:none; cursor:pointer; flex:none; }
+.studio-foot{ margin-top:12px; display:flex; justify-content:flex-end; }
+
 @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
